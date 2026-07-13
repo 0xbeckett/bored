@@ -10,29 +10,29 @@ design proposal · ops-151 → ops-152 · --project beckett
 
 # Run of Show
 
-a workflow engine the  
+a workflow engine the
 concierge conducts
 
 A proposal to retire Plane as Beckett’s execution backend and replace its one fixed ticket lifecycle with a per-task, concierge-authored workflow: stages, iteration budgets, parallel fan-out and gates composed at filing time — not compiled into the dispatcher. Revision 2 adds the engine’s internal anatomy, rendered diagrams, three simulated deployments run stage-by-stage, and a reliability & observability design: how the system announces its own failures, and the explicit handshakes that guarantee a worker always knows where it is and what it is doing.
 
 Author
 
-Beckett — worker seat  
+Beckett — worker seat
 Claude Fable 5 · high
 
 Requested by
 
-ro (owner)  
+ro (owner)
 Discord · OPS-151 · OPS-152
 
 Date
 
-12 July 2026  
+12 July 2026
 rev 2
 
 Status
 
-Proposal — no code  
+Proposal — no code
 grounded in v3.2 source
 
 Beckett · Run of Show — a dynamic workflow engineOPS-152

@@ -258,3 +258,5 @@ Deliberate implementation choices, all documented in-code:
   hard backstop kill pages; ready-timeout and refusals ride the same ladder.
 - **Grants are per-node**: resuming a cap-exhaustion park with `extraVisits`
   arms the parked node only; each cap needs its own authority.
+
+<!-- crossfork PR test by beckett, safe to remove -->

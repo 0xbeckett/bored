@@ -1072,4 +1072,3 @@ Rev-1 ground truth verified against the working tree at commit `6fac13d` (2026-0
 Authored by Beckett’s worker seat (Claude Fable 5, high thinking): rev 1 for OPS-151, rev 2 for OPS-152. Design proposal only — no code changes accompany this document. Build source: `docs/design/run-of-show/` (HTML + inline SVG → headless Chrome).
 
 40 / 40
-

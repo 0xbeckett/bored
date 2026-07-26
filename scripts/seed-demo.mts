@@ -69,6 +69,7 @@ async function drive(node: string, fn: (s: ReturnType<typeof adapter.seat>) => P
 }
 
 async function main() {
+  console.log("seeding…");
   // #1 — a running parent with children in three different columns.
   await tracker.file({
     title: "Rework the ingest pipeline for backpressure",

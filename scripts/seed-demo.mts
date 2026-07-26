@@ -8,6 +8,7 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   CollectingSink,
   ManualClock,
@@ -17,26 +18,6 @@ import {
   TrackerServer,
 } from "../src/index.js";
 import type { FlowSpec, HarnessSpec } from "../src/index.js";
-
-const argv = process.argv.slice(2);
-const arg = (f: string, d?: string) => {
-  const i = argv.indexOf(f);
-  return i >= 0 ? argv[i + 1]! : d;
-};
-const port = Number(arg("--port", "7788"));
-const staticDir = path.resolve(arg("--static", path.join(process.cwd(), "web/dist"))!);
-const readOnly = argv.includes("--read-only") || process.env["BORED_READONLY"] === "1";
-
-const clock = new ManualClock();
-const adapter = new SimulatedSpawnAdapter(clock);
-const root = path.resolve(arg("--root", path.join(process.cwd(), ".demo-root"))!);
-fs.rmSync(root, { recursive: true, force: true });
-fs.mkdirSync(root, { recursive: true });
-const tracker = new Tracker(root, adapter, new SimulatedMergeProvider(), new CollectingSink(), {
-  clock,
-  ownerDM: "dm",
-});
-adapter.connect((ref, seatKey, ev) => tracker.engine.deliverWorkerEvent(ref, seatKey, ev));
 
 const worker = (cast: HarnessSpec, onPass = "done"): FlowSpec["nodes"][string] => ({
   kind: "worker",
@@ -62,19 +43,34 @@ const opus: HarnessSpec = { harness: "claude", model: "claude-opus-4-8", effort:
 const sonnet: HarnessSpec = { harness: "claude", model: "claude-sonnet-5", effort: "high" };
 const pi: HarnessSpec = { harness: "pi", effort: "low" };
 
-async function drive(node: string, fn: (s: ReturnType<typeof adapter.seat>) => Promise<void>) {
-  const seat = adapter.seat(node);
-  await fn(seat);
-  await tracker.settle();
-}
+/** Build a tracker pre-loaded with a demo board that touches every column. */
+export async function seedTracker(root: string): Promise<Tracker> {
+  fs.rmSync(root, { recursive: true, force: true });
+  fs.mkdirSync(root, { recursive: true });
 
-async function main() {
-  console.log("seeding…");
+  const clock = new ManualClock();
+  const adapter = new SimulatedSpawnAdapter(clock);
+  const tracker = new Tracker(root, adapter, new SimulatedMergeProvider(), new CollectingSink(), {
+    clock,
+    ownerDM: "dm",
+  });
+  adapter.connect((ref, seatKey, ev) => tracker.engine.deliverWorkerEvent(ref, seatKey, ev));
+
+  const drive = async (node: string, fn: (s: ReturnType<typeof adapter.seat>) => Promise<void>) => {
+    const seat = adapter.seat(node);
+    await fn(seat);
+    await tracker.settle();
+  };
+
   // #1 — a running parent with children in three different columns.
   await tracker.file({
     title: "Rework the ingest pipeline for backpressure",
     body: "The ingest path drops events under load. Introduce a bounded queue with backpressure and a dead-letter sink, and prove it holds at 5× peak.\n\nThis is the umbrella ticket; the concrete work lives in the subtasks.",
-    criteria: ["queue is bounded and applies backpressure", "dead-letter sink is durable", "load test holds at 5× peak"],
+    criteria: [
+      "queue is bounded and applies backpressure",
+      "dead-letter sink is durable",
+      "load test holds at 5× peak",
+    ],
     flow: onePass(opus),
   });
   await drive("implement", async (s) => {
@@ -116,11 +112,7 @@ async function main() {
   });
 
   // #1.3 — child done
-  await tracker.file({
-    title: "Load harness at 5× peak",
-    parent: "#1",
-    flow: onePass(pi),
-  });
+  await tracker.file({ title: "Load harness at 5× peak", parent: "#1", flow: onePass(pi) });
   await drive("implement", async (s) => {
     await s.ready();
     await s.turn(2);
@@ -177,15 +169,49 @@ async function main() {
   });
 
   await tracker.settle();
-
-  const server = new TrackerServer(tracker, { staticDir, readOnly, tickMs: 3_600_000 });
-  const bound = await server.listen(port);
-  const states = tracker.list().map((t) => `${t.ref}:${t.state}`).join("  ");
-  console.log(`bored demo on http://127.0.0.1:${bound}${readOnly ? " [read-only]" : ""}`);
-  console.log(states);
+  return tracker;
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+export async function seedAndServe(opts: {
+  root: string;
+  port: number;
+  staticDir: string;
+  readOnly?: boolean;
+}): Promise<TrackerServer> {
+  const tracker = await seedTracker(opts.root);
+  const server = new TrackerServer(tracker, {
+    staticDir: opts.staticDir,
+    readOnly: opts.readOnly ?? false,
+    tickMs: 3_600_000,
+  });
+  await server.listen(opts.port);
+  return server;
+}
+
+// ── standalone CLI ───────────────────────────────────────────────────────
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const argv = process.argv.slice(2);
+  const arg = (f: string, d: string) => {
+    const i = argv.indexOf(f);
+    return i >= 0 ? argv[i + 1]! : d;
+  };
+  const port = Number(arg("--port", "7788"));
+  const staticDir = path.resolve(arg("--static", path.join(process.cwd(), "web/dist")));
+  const root = path.resolve(arg("--root", path.join(process.cwd(), ".demo-root")));
+  const readOnly = argv.includes("--read-only") || process.env["BORED_READONLY"] === "1";
+
+  seedAndServe({ root, port, staticDir, readOnly })
+    .then((server) => {
+      const states = server.tracker
+        .list()
+        .map((t) => `${t.ref}:${t.state}`)
+        .join("  ");
+      console.log(`bored demo on http://127.0.0.1:${port}${readOnly ? " [read-only]" : ""}`);
+      console.log(states);
+    })
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    });
+}

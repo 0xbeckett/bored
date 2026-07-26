@@ -19,26 +19,60 @@
  *
  * Refs arrive URL-encoded ("#3.1" → %233.1). Errors are {error} with
  * 400/404/409. The server owns the engine tick cadence (≤30s, §6).
+ *
+ * Beyond the JSON API this can also serve the single-page board UI: when
+ * `staticDir` is set, GET requests that ask for HTML (a browser navigating
+ * to "/" or a shared "/tickets/%2312" link) are answered with the SPA shell,
+ * while the very same paths still return JSON to programmatic callers (Accept
+ * without text/html). `readOnly` turns the board into a public read-only view
+ * — every mutating route answers 403 and the UI hides its action affordances.
  */
 import * as http from "node:http";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import type { AddressInfo } from "node:net";
 import { Tracker } from "./tracker/tracker.js";
 
 const TICKET_ROUTE = /^\/tickets\/([^/]+)(?:\/([a-z]+))?$/;
 
+const READONLY_MESSAGE = "bored is in read-only mode; mutations are disabled";
+
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".png": "image/png",
+  ".webmanifest": "application/manifest+json",
+  ".woff2": "font/woff2",
+};
+
 export interface TrackerServerOptions {
   /** engine tick cadence in ms; ≤30s keeps the §6 announce invariant */
   tickMs?: number;
+  /** built SPA directory; when set, HTML navigations are served the board UI */
+  staticDir?: string;
+  /** public read-only view: mutating routes 403, the UI hides its actions */
+  readOnly?: boolean;
 }
 
 export class TrackerServer {
   readonly server: http.Server;
   private ticker: NodeJS.Timeout | null = null;
+  private readonly staticDir?: string;
+  readonly readOnly: boolean;
+  /** index.html with the runtime config injected, read once and cached */
+  private indexHtml?: string;
 
   constructor(
     readonly tracker: Tracker,
     private readonly opts: TrackerServerOptions = {},
   ) {
+    this.staticDir = opts.staticDir;
+    this.readOnly = opts.readOnly ?? false;
     this.server = http.createServer((req, res) => {
       void this.route(req, res).catch((err) => {
         send(res, 500, { error: err instanceof Error ? err.message : String(err) });

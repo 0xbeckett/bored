@@ -71,6 +71,7 @@ export async function seedTracker(root: string): Promise<Tracker> {
       "dead-letter sink is durable",
       "load test holds at 5× peak",
     ],
+    cast: opus,
     flow: onePass(opus),
   });
   await drive("implement", async (s) => {
@@ -87,6 +88,7 @@ export async function seedTracker(root: string): Promise<Tracker> {
     title: "Bounded queue with backpressure",
     body: "Implement the ring buffer and the backpressure signal.",
     parent: "#1",
+    cast: sonnet,
     flow: onePass(sonnet),
   });
   await drive("implement", async (s) => {
@@ -102,6 +104,7 @@ export async function seedTracker(root: string): Promise<Tracker> {
     body: "Persist rejected events so nothing is silently dropped.",
     criteria: ["survives a crash mid-write", "replayable"],
     parent: "#1",
+    cast: sonnet,
     flow: gated(sonnet),
   });
   await drive("implement", async (s) => {
@@ -124,6 +127,7 @@ export async function seedTracker(root: string): Promise<Tracker> {
     title: "Public read-only board view",
     body: "Expose the board and ticket detail as a shareable, read-only surface behind the tunnel.",
     criteria: ["mutations refused in read-only mode", "shareable ticket URLs resolve"],
+    cast: opus,
     flow: gated(opus),
   });
   await drive("implement", async (s) => {
@@ -137,6 +141,7 @@ export async function seedTracker(root: string): Promise<Tracker> {
   await tracker.file({
     title: "Add tabular-nums to ticking counters",
     body: "Numbers that update on a poll must not jitter.",
+    cast: pi,
     flow: onePass(pi),
   });
   await drive("implement", async (s) => {
@@ -148,6 +153,7 @@ export async function seedTracker(root: string): Promise<Tracker> {
   await tracker.file({
     title: "Rewrite the store in a second language",
     body: "Descoped — not worth the maintenance surface.",
+    cast: sonnet,
     flow: onePass(sonnet),
   });
   await tracker.cancel("#4", "descoped by ro — not worth the maintenance surface");
@@ -157,6 +163,7 @@ export async function seedTracker(root: string): Promise<Tracker> {
     title: "Announce the public board in #general",
     body: "Once the read-only view ships, post the link.",
     needs: ["#2"],
+    cast: pi,
     flow: onePass(pi),
   });
 
@@ -164,6 +171,7 @@ export async function seedTracker(root: string): Promise<Tracker> {
   await tracker.file({
     title: "Keyboard shortcuts for column navigation",
     body: "j/k to move between cards, o to open.",
+    cast: sonnet,
     flow: onePass(sonnet),
     autoStaff: false,
   });

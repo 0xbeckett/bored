@@ -1,0 +1,60 @@
+/**
+ * The board UI build — esbuild + the Tailwind CLI, deliberately no Vite.
+ * The tracker's git worktrees are named "#N", and a "#" in the project path
+ * breaks every tool that resolves modules through URLs (Vite, vitest). esbuild
+ * and the Tailwind CLI resolve by filesystem path, so they build cleanly in a
+ * "#12" directory where Vite cannot. Output lands in web/dist, which the
+ * TrackerServer serves as the SPA shell + assets.
+ */
+import * as esbuild from "esbuild";
+import { execFileSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const dist = path.join(here, "dist");
+const watch = process.argv.includes("--watch");
+const dev = watch || process.argv.includes("--dev");
+
+fs.mkdirSync(dist, { recursive: true });
+fs.copyFileSync(path.join(here, "index.html"), path.join(dist, "index.html"));
+fs.copyFileSync(path.join(here, "favicon.svg"), path.join(dist, "favicon.svg"));
+
+const tailwind = () =>
+  execFileSync(
+    "npx",
+    [
+      "@tailwindcss/cli",
+      "-i",
+      path.join(here, "styles.css"),
+      "-o",
+      path.join(dist, "app.css"),
+      ...(dev ? [] : ["--minify"]),
+    ],
+    { stdio: "inherit", cwd: here },
+  );
+
+const buildOptions = {
+  entryPoints: [path.join(here, "src/main.tsx")],
+  bundle: true,
+  format: "esm",
+  target: ["es2022"],
+  outfile: path.join(dist, "app.js"),
+  jsx: "automatic",
+  minify: !dev,
+  sourcemap: dev,
+  define: { "process.env.NODE_ENV": JSON.stringify(dev ? "development" : "production") },
+  logLevel: "info",
+};
+
+if (watch) {
+  tailwind();
+  const ctx = await esbuild.context(buildOptions);
+  await ctx.watch();
+  console.log("[web] esbuild watching — run the Tailwind CLI --watch separately for CSS");
+} else {
+  tailwind();
+  await esbuild.build(buildOptions);
+  console.log("[web] built → web/dist");
+}

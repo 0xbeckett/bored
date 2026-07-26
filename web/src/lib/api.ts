@@ -30,8 +30,8 @@ async function parse<T>(res: Response): Promise<T> {
 /** Refs are URL-encoded: "#3.1" → %233.1. */
 export const encodeRef = (ref: string) => encodeURIComponent(ref);
 
-async function get<T>(path: string): Promise<T> {
-  return parse<T>(await fetch(path, { headers: JSON_HEADERS }));
+async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return parse<T>(await fetch(path, { headers: JSON_HEADERS, ...(signal ? { signal } : {}) }));
 }
 
 async function post<T>(path: string, body?: unknown): Promise<T> {

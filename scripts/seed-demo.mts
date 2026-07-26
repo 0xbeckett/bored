@@ -7,7 +7,6 @@
  *   tsx scripts/seed-demo.mts --port 7788 [--static web/dist] [--read-only]
  */
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import {
   CollectingSink,
@@ -30,7 +29,9 @@ const readOnly = argv.includes("--read-only") || process.env["BORED_READONLY"] =
 
 const clock = new ManualClock();
 const adapter = new SimulatedSpawnAdapter(clock);
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "bored-demo-"));
+const root = path.resolve(arg("--root", path.join(process.cwd(), ".demo-root"))!);
+fs.rmSync(root, { recursive: true, force: true });
+fs.mkdirSync(root, { recursive: true });
 const tracker = new Tracker(root, adapter, new SimulatedMergeProvider(), new CollectingSink(), {
   clock,
   ownerDM: "dm",

@@ -1,0 +1,16 @@
+import * as path from "node:path";
+import { chromium } from "playwright-core";
+import { seedAndServe } from "./seed-demo.mjs";
+console.log("A seeding");
+const rw = await seedAndServe({ root: path.join(process.cwd(),".demo-root-rw"), port:7801, staticDir: path.join(process.cwd(),"web/dist"), readOnly:false });
+console.log("B served");
+const b = await chromium.launch({ executablePath:"/usr/bin/google-chrome", headless:true, args:["--no-sandbox"] });
+console.log("C chrome");
+const ctx = await b.newContext({ viewport:{width:1440,height:900}, colorScheme:"dark", deviceScaleFactor:2 });
+const p = await ctx.newPage();
+await p.goto("http://127.0.0.1:7801/", { waitUntil:"networkidle" });
+await p.waitForTimeout(700);
+await p.screenshot({ path:"docs/screenshots/board-dark.png" });
+console.log("D shot");
+await b.close(); await rw.close();
+console.log("E done");

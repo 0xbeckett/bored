@@ -102,6 +102,12 @@ async function main() {
       file: "board-readonly-dark.png",
       theme: "dark",
     });
+    await shoot(browser, {
+      url: "http://127.0.0.1:7802/tickets/%231",
+      file: "detail-readonly-dark.png",
+      theme: "dark",
+      afterLoad: openDetail,
+    });
 
     await shoot(browser, {
       url: base + "/",

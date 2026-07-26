@@ -8,11 +8,18 @@
  */
 import * as esbuild from "esbuild";
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+// Resolve the Tailwind CLI's own bin so we can run it with node directly —
+// `npx` is unreliable across sandboxed/mirrored checkouts (it may 127 or try
+// to hit the network), and this pins us to the installed version.
+const tailwindPkg = require.resolve("@tailwindcss/cli/package.json");
+const tailwindBin = path.join(path.dirname(tailwindPkg), "dist", "index.mjs");
 const dist = path.join(here, "dist");
 const watch = process.argv.includes("--watch");
 const dev = watch || process.argv.includes("--dev");
@@ -23,9 +30,9 @@ fs.copyFileSync(path.join(here, "favicon.svg"), path.join(dist, "favicon.svg"));
 
 const tailwind = () =>
   execFileSync(
-    "npx",
+    process.execPath,
     [
-      "@tailwindcss/cli",
+      tailwindBin,
       "-i",
       path.join(here, "styles.css"),
       "-o",

@@ -45,14 +45,16 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export const api = {
-  board: () => get<{ tickets: Ticket[] }>("/tickets").then((d) => d.tickets),
-  ticket: (ref: string) => get<TicketStatus>(`/tickets/${encodeRef(ref)}`),
-  events: (ref: string, tail = 200) =>
-    get<{ events: RunEvent[] }>(`/tickets/${encodeRef(ref)}/events?tail=${tail}`).then(
+  board: (signal?: AbortSignal) =>
+    get<{ tickets: Ticket[] }>("/tickets", signal).then((d) => d.tickets),
+  ticket: (ref: string, signal?: AbortSignal) =>
+    get<TicketStatus>(`/tickets/${encodeRef(ref)}`, signal),
+  events: (ref: string, tail = 200, signal?: AbortSignal) =>
+    get<{ events: RunEvent[] }>(`/tickets/${encodeRef(ref)}/events?tail=${tail}`, signal).then(
       (d) => d.events,
     ),
-  journal: (ref: string, tail = 400) =>
-    get<{ journal: string[] }>(`/tickets/${encodeRef(ref)}/journal?tail=${tail}`).then(
+  journal: (ref: string, tail = 400, signal?: AbortSignal) =>
+    get<{ journal: string[] }>(`/tickets/${encodeRef(ref)}/journal?tail=${tail}`, signal).then(
       (d) => d.journal,
     ),
 

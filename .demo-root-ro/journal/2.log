@@ -1,8 +1,0 @@
-2026-07-13T00:00:00.000Z run opened (entry=implement)
-2026-07-13T00:00:00.000Z entered implement (visit 1)
-2026-07-13T00:00:00.000Z [implement] seat implement#v1 spawned (attempt 1, claude/claude-opus-4-8, xhigh) on beckett/task-2 @ 33318765
-2026-07-13T00:00:00.000Z seat implement#v1 ready (manifest 6f1e2b91, beckett/task-2 @ 33318765)
-2026-07-13T00:00:00.000Z [implement] signal: complete (done_signal) — read-only mode + shareable URLs; ready for review
-2026-07-13T00:00:00.000Z edge implement → review (pass)
-2026-07-13T00:00:00.000Z entered review (visit 1)
-2026-07-13T00:00:00.000Z PARKED (human_gate at review) — awaiting a human verdict

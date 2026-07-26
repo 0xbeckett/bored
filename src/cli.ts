@@ -27,6 +27,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
+import { fileURLToPath } from "node:url";
 import { lintFlowSpec } from "./spec/lint.js";
 import { maxVisitsOf } from "./spec/types.js";
 import { RunStore } from "./run/store.js";
@@ -159,7 +160,7 @@ switch (command) {
     const staticDir = has("--no-ui")
       ? undefined
       : (arg("--static") ??
-        path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "web", "dist"));
+        path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "dist"));
     const workerCmd = arg("--worker");
     // A read-only public view serves reads only; it never spawns workers.
     if (!workerCmd && !readOnly) {

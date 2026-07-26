@@ -1,8 +1,0 @@
-2026-07-13T00:00:00.000Z run opened (entry=implement)
-2026-07-13T00:00:00.000Z entered implement (visit 1)
-2026-07-13T00:00:00.000Z [implement] seat implement#v1 spawned (attempt 1, claude/claude-sonnet-5, high) on beckett/task-1.2 @ 38be806a
-2026-07-13T00:00:00.000Z seat implement#v1 ready (manifest 88ae9c73, beckett/task-1.2 @ 38be806a)
-2026-07-13T00:00:00.000Z [implement] signal: complete (done_signal) — dead-letter sink implemented; awaiting review
-2026-07-13T00:00:00.000Z edge implement → review (pass)
-2026-07-13T00:00:00.000Z entered review (visit 1)
-2026-07-13T00:00:00.000Z PARKED (human_gate at review) — awaiting a human verdict
